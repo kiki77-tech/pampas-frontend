@@ -1,0 +1,22 @@
+:root {
+  --bg: #f0f4f8;
+  --panel: #ffffff;
+  --line: #d8deea;
+  --text: #1f2937;
+  --subtle: #6b7280;
+  --accent: #2563eb;
+  --good: #0f9d58;
+  --bad: #d93025;
+  --warn: #b45309;
+  --chip-bg: #eef2ff;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Segoe UI, Microsoft YaHei, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}

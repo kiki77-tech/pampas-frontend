@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pampas Index View</title>
+<style>
+:root {
+  --bg: #f0f4f8;
+  --panel: #ffffff;
+  --line: #d8deea;
+  --text: #1f2937;
+  --subtle: #6b7280;
+  --accent: #2563eb;
+  --good: #0f9d58;
+  --bad: #d93025;
+  --warn: #b45309;
+  --chip-bg: #eef2ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Segoe UI, Microsoft YaHei, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+.top-banner {
+  padding: 10px 20px;
+  background: #111827;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  word-break: break-all;
+}
+.app-header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 1px 0 rgba(0,0,0,.04);
+}
+.app-header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 14px 20px 0;
+}
+.app-header .subtitle {
+  margin: 4px 20px 0;
+  font-size: 13px;
+  color: var(--subtle);
+}
+.match-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: flex-end;
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+.toolbar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.toolbar-group label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--subtle);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+input[type="text"], select, button {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+  min-height: 38px;
+}
+input[type="text"]#apiBaseInput {
+  min-width: 240px;
+  max-width: 100%;
+  width: 320px;
+}
+select#matchSelect { min-width: 200px; max-width: 280px; }
+select#bookSelect { min-width: 140px; max-width: 200px; }
+button {
+  cursor: pointer;
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.secondary {
+  background: #fff;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+.chip {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: #3730a3;
+  border: 1px solid #c7d2fe;
+  white-space: nowrap;
+}
+.chip.ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.chip.err { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.chip.muted { background: #f3f4f6; color: var(--subtle); border-color: var(--line); }
+
+.layout {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 18px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.section-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.card {
+  background: linear-gradient(165deg, #fff 0%, #f8fafc 100%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 140px;
+}
+.card .k {
+  font-size: 12px;
+  color: var(--subtle);
+  font-weight: 600;
+}
+.card .v { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.card .meta { font-size: 13px; color: var(--subtle); }
+.card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e0e7ff;
+  color: #4338ca;
+}
+.tag.dir { background: #dbeafe; color: #1d4ed8; }
+.tag.review-p0 { background: #ecfdf5; color: #047857; }
+.tag.review-p1 { background: #fef3c7; color: #b45309; }
+.tag.review-p2, .tag.review-p3 { background: #fee2e2; color: #b91c1c; }
+.tag.review-unknown { background: #f3f4f6; color: var(--subtle); }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th, .table td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.table th { color: var(--subtle); font-weight: 600; width: 38%; }
+
+.ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 16px;
+}
+.ops-item .k { font-size: 11px; color: var(--subtle); text-transform: uppercase; letter-spacing: .03em; }
+.ops-item .v { font-size: 14px; font-weight: 600; margin-top: 4px; word-break: break-word; }
+.ops-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text); }
+.ops-list li { margin: 4px 0; }
+
+.field-safety-panel {
+  border-left: 4px solid #94a3b8;
+}
+.field-safety-panel.clean { border-left-color: var(--good); }
+.field-safety-panel.hit { border-left-color: var(--bad); }
+.field-safety-head { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--subtle); }
+.field-safety-msg { font-size: 13px; line-height: 1.5; }
+.field-safety-msg.good { color: var(--good); font-weight: 600; }
+.field-safety-msg.bad { color: var(--bad); font-weight: 600; }
+.field-safety-paths {
+  margin-top: 8px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: var(--bad);
+  background: #fef2f2;
+  border-radius: 8px;
+  padding: 10px;
+  border: 1px solid #fecaca;
+}
+
+.curve-shell h3 { margin: 0 0 8px; font-size: 15px; }
+.curve-hint { font-size: 12px; color: var(--subtle); margin-bottom: 10px; }
+#curvePlaceholder, #multiCurvePlaceholder {
+  min-height: 240px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fbfcff;
+  overflow: auto;
+}
+svg {
+  width: 100%;
+  height: 240px;
+  background: #fff;
+}
+.api-placeholder {
+  padding: 24px;
+  text-align: center;
+  color: var(--warn);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  max-width: 520px;
+}
+.api-placeholder small { display: block; margin-top: 8px; font-weight: 400; color: var(--subtle); font-size: 12px; }
+
+.error-panel {
+  border-color: #fecaca;
+  background: #fffafa;
+}
+.error-panel h3 { margin: 0 0 8px; color: #b91c1c; font-size: 14px; }
+#errorBox { font-size: 13px; color: #991b1b; white-space: pre-wrap; }
+
+.details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) {
+  .card-grid { grid-template-columns: 1fr; }
+  .status-chips { margin-left: 0; width: 100%; }
+  .details-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="top-banner">
+  P0.15F EXTERNAL FRONTEND SOURCE — D:\pampas\pampas frontend\index-view\index.html
+</div>
+
+<header class="app-header">
+  <h1>Pampas Index View</h1>
+  <p class="subtitle">只读 index-view 数据；不接赛果、不计算命中率、不输出概率。</p>
+  <div class="match-toolbar">
+    <div class="toolbar-group">
+      <label for="apiBaseInput">API base</label>
+      <input id="apiBaseInput" type="text" value="http://127.0.0.1:9188" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="toolbar-group">
+      <label>&nbsp;</label>
+      <button type="button" id="reloadBtn">Reload API</button>
+    </div>
+    <div class="toolbar-group">
+      <label for="matchSelect">比赛 match</label>
+      <select id="matchSelect"></select>
+    </div>
+    <div class="toolbar-group">
+      <label for="bookSelect">单机构 book</label>
+      <select id="bookSelect"></select>
+    </div>
+    <div class="status-chips" id="apiStatusChips" aria-live="polite"></div>
+  </div>
+</header>
+
+<main class="layout">
+  <section>
+    <h2 class="section-title">核心指数</h2>
+    <div class="card-grid">
+      <div class="card">
+        <div class="k">最终融合指数</div>
+        <div id="finalValue" class="v"></div>
+        <div class="card-tags">
+          <span id="finalDirTag" class="tag dir"></span>
+          <span id="finalReviewTag" class="tag"></span>
+        </div>
+        <div id="finalMeta" class="meta"></div>
+      </div>
+      <div class="card">
+        <div class="k">趋势指数</div>
+        <div id="trendValue" class="v"></div>
+        <div class="card-tags">
+          <span id="trendDirTag" class="tag dir"></span>
+          <span id="trendReviewTag" class="tag"></span>
+        </div>
+        <div id="trendMeta" class="meta"></div>
+      </div>
+      <div class="card">
+        <div class="k">多机构胜平负指数</div>
+        <div id="multiValue" class="v"></div>
+        <div class="card-tags">
+          <span id="multiDirTag" class="tag dir"></span>
+          <span id="multiReviewTag" class="tag"></span>
+        </div>
+        <div id="multiMeta" class="meta"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3 class="section-title" style="border:none;padding:0;margin-bottom:12px;">当前比赛基础信息</h3>
+    <table class="table">
+      <tbody>
+        <tr><th>match_id</th><td id="matchIdCell"></td><th>home_team</th><td id="homeTeamCell"></td></tr>
+        <tr><th>away_team</th><td id="awayTeamCell"></td><th>kickoff_time</th><td id="kickoffCell"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h3 class="section-title" style="border:none;padding:0;margin-bottom:12px;">Review / stale / async 与数据新鲜度</h3>
+    <div id="opsStatusRoot" class="ops-grid"></div>
+  </section>
+
+  <section class="panel field-safety-panel" id="fieldSafetyPanel">
+    <div class="field-safety-head">字段安全（仅递归扫描 API JSON 对象键名；不扫描展示文案或字符串内容）</div>
+    <div id="fieldSafetyMsg" class="field-safety-msg"></div>
+    <div id="fieldSafetyPaths" class="field-safety-paths" style="display:none;"></div>
+  </section>
+
+  <section class="panel curve-shell">
+    <h3>单机构曲线</h3>
+    <div class="curve-hint">使用当前 <code>book_curves</code> 数据；切换上方 book 更新曲线。简化 SVG 绘图，无外部 CDN。</div>
+    <div id="curvePlaceholder"></div>
+    <div id="curveSummary" class="curve-hint" style="margin-top:10px;"></div>
+  </section>
+
+  <section class="panel curve-shell">
+    <h3>多机构曲线</h3>
+    <div class="curve-hint">期望专用序列字段（如 fused / trend / multi-book 时间序列）。若响应中尚无对应结构，主区域显示占位说明。</div>
+    <div id="multiCurvePlaceholder"></div>
+    <div id="multiCurveCaption" class="curve-hint" style="margin-top:10px;"></div>
+  </section>
+
+  <section class="details-grid">
+    <section class="panel">
+      <h3 class="section-title" style="border:none;padding:0;margin-bottom:12px;">融合 / 趋势 / 多机构详情</h3>
+      <table class="table">
+        <tbody>
+          <tr><th>final_index.axis</th><td id="axisCell"></td></tr>
+          <tr><th>final_index.side</th><td id="sideCell"></td></tr>
+          <tr><th>final_index.strength_bucket</th><td id="strengthCell"></td></tr>
+          <tr><th>final_index.human_label</th><td id="humanLabelCell"></td></tr>
+          <tr><th>trend_state</th><td id="trendStateCell"></td></tr>
+          <tr><th>trend_side</th><td id="trendSideCell"></td></tr>
+          <tr><th>effective_book_count</th><td id="effectiveBookCell"></td></tr>
+          <tr><th>fresh_acceptable_ratio</th><td id="freshRatioCell"></td></tr>
+          <tr><th>stale_risk_bucket</th><td id="staleRiskCell"></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h3 class="section-title" style="border:none;padding:0;margin-bottom:12px;">Review Flags 原文</h3>
+      <table class="table">
+        <tbody>
+          <tr><th>priority</th><td id="priorityCell"></td></tr>
+          <tr><th>reasons</th><td id="reasonsCell"></td></tr>
+          <tr><th>warnings</th><td id="warningsCell"></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </section>
+
+  <section class="panel error-panel">
+    <h3>接口错误</h3>
+    <div id="errorBox"></div>
+  </section>
+</main>
+
+<script>
+const API_BASE_DEFAULT = 'http://127.0.0.1:9188';
+/** 仅匹配对象键名（全小写比较），不扫描字符串内容 */
+const BANNED_JSON_KEYS = new Set(['p_home', 'p_draw', 'p_away', 'probability', 'implied_probability']);
+
+const state = {
+  apiBase: API_BASE_DEFAULT,
+  health: null,
+  matches: [],
+  currentMatchId: '',
+  currentDetail: null,
+  bannedFieldPaths: [],
+  lastFetchTime: '',
+};
+
+function setError(message) {
+  document.getElementById('errorBox').textContent = message || '';
+}
+
+function fmt(value) {
+  if (value === null || value === undefined || value === '') return '';
+  return typeof value === 'number' ? value.toFixed(4) : String(value);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function reviewTagClass(priority) {
+  const p = String(priority || '').toLowerCase();
+  if (p === 'p0' || p === 'none' || p === '') return 'tag review-unknown';
+  if (p === 'p1') return 'tag review-p1';
+  if (p === 'p2' || p === 'p3') return 'tag review-p2';
+  return 'tag review-unknown';
+}
+
+function setReviewTag(el, flags) {
+  const pr = flags && flags.priority != null ? String(flags.priority) : '';
+  el.textContent = pr ? `review: ${pr}` : 'review: —';
+  el.className = reviewTagClass(pr);
+}
+
+function renderApiStatusChips() {
+  const wrap = document.getElementById('apiStatusChips');
+  const ok = state.health && state.health.ok;
+  const mc = state.health != null ? state.health.match_count : '';
+  const chips = [];
+  chips.push(`<span class="chip ${ok ? 'ok' : 'err'}">health: ${ok ? 'ok' : 'fail'}</span>`);
+  chips.push(`<span class="chip muted">match_count: ${escapeHtml(mc)}</span>`);
+  chips.push(`<span class="chip muted">last: ${escapeHtml(state.lastFetchTime || '—')}</span>`);
+  if (state.currentMatchId) {
+    chips.push(`<span class="chip muted">match_id: ${escapeHtml(state.currentMatchId)}</span>`);
+  }
+  wrap.innerHTML = chips.join('');
+}
+
+function updateFieldSafety() {
+  const panel = document.getElementById('fieldSafetyPanel');
+  const msg = document.getElementById('fieldSafetyMsg');
+  const paths = document.getElementById('fieldSafetyPaths');
+  const hit = state.bannedFieldPaths.length > 0;
+  panel.className = 'panel field-safety-panel' + (hit ? ' hit' : ' clean');
+  msg.className = 'field-safety-msg ' + (hit ? 'bad' : 'good');
+  msg.textContent = hit
+    ? '在 API JSON 键名中发现禁止字段（见下方路径）。'
+    : '未发现禁止键名（p_home / p_draw / p_away / probability / implied_probability）。';
+  if (hit) {
+    paths.style.display = 'block';
+    paths.textContent = state.bannedFieldPaths.join('\n');
+  } else {
+    paths.style.display = 'none';
+    paths.textContent = '';
+  }
+}
+
+/**
+ * 仅遍历 JSON 结构：对对象的每个 key 做精确（小写）匹配；不解析字符串值内的子串。
+ */
+function collectBannedJsonKeyPaths(value, path, bucket) {
+  if (Array.isArray(value)) {
+    value.forEach((item, idx) => {
+      collectBannedJsonKeyPaths(item, `${path}[${idx}]`, bucket);
+    });
+    return;
+  }
+  if (value && typeof value === 'object') {
+    Object.keys(value).forEach((key) => {
+      const keyPath = path ? `${path}.${key}` : key;
+      const low = String(key).toLowerCase();
+      if (BANNED_JSON_KEYS.has(low)) {
+        bucket.push(keyPath);
+      }
+      collectBannedJsonKeyPaths(value[key], keyPath, bucket);
+    });
+  }
+}
+
+function recomputeBannedFieldPaths() {
+  const bucket = [];
+  if (state.health) collectBannedJsonKeyPaths(state.health, 'health', bucket);
+  if (state.matches) collectBannedJsonKeyPaths(state.matches, 'matches', bucket);
+  if (state.currentDetail) collectBannedJsonKeyPaths(state.currentDetail, 'detail', bucket);
+  state.bannedFieldPaths = Array.from(new Set(bucket)).sort();
+  updateFieldSafety();
+}
+
+async function fetchJson(path) {
+  const url = `${state.apiBase}${path}`;
+  const resp = await fetch(url, { method: 'GET' });
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`HTTP ${resp.status} @ ${path}\n${text}`);
+  }
+  state.lastFetchTime = new Date().toLocaleString();
+  renderApiStatusChips();
+  return await resp.json();
+}
+
+function renderMatchSelect() {
+  const sel = document.getElementById('matchSelect');
+  const prev = state.currentMatchId;
+  sel.innerHTML = state.matches.map((item) => {
+    const id = String(item.match_id ?? '');
+    return `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`;
+  }).join('');
+  if (prev && [...sel.options].some((o) => o.value === prev)) {
+    sel.value = prev;
+  }
+}
+
+function renderBooks(detail) {
+  const select = document.getElementById('bookSelect');
+  const books = detail?.book_curves || [];
+  select.innerHTML = books.map((book, idx) =>
+    `<option value="${escapeHtml(book.book || '')}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(book.book || '')}</option>`
+  ).join('');
+}
+
+function pickMultiSeriesFromApi(detail) {
+  const keys = [
+    'fused_index_curve', 'trend_index_curve', 'multi_book_curve', 'multi_book_curves',
+    'fused_curve', 'trend_curve', 'index_curves', 'overlay_curves',
+  ];
+  for (const k of keys) {
+    const v = detail && detail[k];
+    if (!v) continue;
+    if (Array.isArray(v)) {
+      const allPoints = v.every((s) => s && typeof s === 'object' && Array.isArray(s.points));
+      if (allPoints) return { sourceKey: k, series: v };
+    }
+    if (v && typeof v === 'object' && Array.isArray(v.points)) {
+      return { sourceKey: k, series: [v] };
+    }
+  }
+  return null;
+}
+
+function renderMultiCurve(detail) {
+  const container = document.getElementById('multiCurvePlaceholder');
+  const cap = document.getElementById('multiCurveCaption');
+  const packed = pickMultiSeriesFromApi(detail);
+  if (!packed) {
+    container.innerHTML =
+      '<div class="api-placeholder">等待后续 API 字段<small>期望响应中出现专用 fused / trend / multi-book 时间序列（含 points 或等价数组），当前 JSON 未提供可绑定的多机构融合曲线结构。</small></div>';
+    const n = (detail.book_curves || []).length;
+    cap.textContent = n > 1
+      ? `提示：已有 ${n} 条 book_curves，上方「单机构曲线」可逐条查看；多机构叠加曲线待专用字段。`
+      : '';
+    return;
+  }
+
+  const width = 900;
+  const height = 240;
+  const pad = { l: 44, r: 20, t: 22, b: 28 };
+  const usableW = width - pad.l - pad.r;
+  const usableH = height - pad.t - pad.b;
+  const palette = ['#2563eb', '#d97706', '#059669', '#7c3aed', '#db2777', '#0d9488'];
+
+  function yFromPoint(p) {
+    const y = typeof p.final_single_book_wdl_index === 'number' ? p.final_single_book_wdl_index
+      : (typeof p.value === 'number' ? p.value
+        : (typeof p.index === 'number' ? p.index : 50));
+    return Math.max(0, Math.min(100, y));
+  }
+
+  const allXs = [];
+  packed.series.forEach((s) => {
+    (s.points || []).forEach((p, i) => {
+      const x = typeof p.relative_hour === 'number' ? p.relative_hour : i;
+      allXs.push(x);
+    });
+  });
+  if (!allXs.length) {
+    container.innerHTML =
+      '<div class="api-placeholder">等待后续 API 字段<small>已检测到 `' + escapeHtml(packed.sourceKey) + '` 结构，但 points 为空。</small></div>';
+    cap.textContent = '';
+    return;
+  }
+  const minX = Math.min(...allXs);
+  const maxX = Math.max(...allXs);
+  function mapX(x) {
+    return pad.l + ((x - minX) / ((maxX - minX) || 1)) * usableW;
+  }
+  function mapY(y) {
+    return pad.t + usableH - (y / 100) * usableH;
+  }
+  const refs = [20, 33, 45, 50, 55, 66, 80].map((v) => {
+    const y = mapY(v).toFixed(2);
+    return `<line x1="${pad.l}" y1="${y}" x2="${width - pad.r}" y2="${y}" stroke="${v === 50 ? '#d93025' : '#d8deea'}" stroke-dasharray="${v === 50 ? '0' : '4 4'}"></line><text x="4" y="${Number(y) + 4}" fill="#6b7280" font-size="11">${v}</text>`;
+  }).join('');
+
+  const lines = packed.series.map((s, si) => {
+    const pts = s.points || [];
+    const xs = pts.map((p, i) => (typeof p.relative_hour === 'number' ? p.relative_hour : i));
+    const ys = pts.map(yFromPoint);
+    const poly = pts.map((p, i) => `${mapX(xs[i]).toFixed(2)},${mapY(ys[i]).toFixed(2)}`).join(' ');
+    const color = palette[si % palette.length];
+    const label = escapeHtml(s.label || s.book || s.name || `series_${si}`);
+    return `<polyline fill="none" stroke="${color}" stroke-width="2" points="${poly}"></polyline><text x="${pad.l + si * 120}" y="16" fill="${color}" font-size="11">${label}</text>`;
+  }).join('');
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="multi book curve">
+      ${refs}
+      ${lines}
+    </svg>`;
+  cap.textContent = `数据来源键: ${packed.sourceKey} / 序列数=${packed.series.length}`;
+}
+
+function renderCurve(detail) {
+  const container = document.getElementById('curvePlaceholder');
+  const summary = document.getElementById('curveSummary');
+  const selectedBook = document.getElementById('bookSelect').value;
+  const curve = (detail.book_curves || []).find((item) => item.book === selectedBook) || (detail.book_curves || [])[0];
+  if (!curve) {
+    container.innerHTML = '<div class="curve-hint">No book curve available.</div>';
+    summary.textContent = '';
+    return;
+  }
+  const points = curve.points || [];
+  if (!points.length) {
+    container.innerHTML = '<div class="curve-hint">Selected book has no points.</div>';
+    summary.textContent = '';
+    return;
+  }
+
+  const width = 900;
+  const height = 240;
+  const pad = { l: 40, r: 20, t: 20, b: 28 };
+  const usableW = width - pad.l - pad.r;
+  const usableH = height - pad.t - pad.b;
+  const xs = points.map((p, i) => (typeof p.relative_hour === 'number' ? p.relative_hour : i));
+  const ys = points.map((p) => (typeof p.final_single_book_wdl_index === 'number' ? p.final_single_book_wdl_index : 50));
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  function mapX(x) {
+    return pad.l + ((x - minX) / ((maxX - minX) || 1)) * usableW;
+  }
+  function mapY(y) {
+    return pad.t + usableH - (Math.max(0, Math.min(100, y)) / 100) * usableH;
+  }
+  const poly = points.map((p, i) => `${mapX(xs[i]).toFixed(2)},${mapY(ys[i]).toFixed(2)}`).join(' ');
+  const refs = [20, 33, 45, 50, 55, 66, 80].map((v) => {
+    const y = mapY(v).toFixed(2);
+    return `<line x1="${pad.l}" y1="${y}" x2="${width - pad.r}" y2="${y}" stroke="${v === 50 ? '#d93025' : '#d8deea'}" stroke-dasharray="${v === 50 ? '0' : '4 4'}"></line><text x="6" y="${Number(y) + 4}" fill="#6b7280" font-size="11">${v}</text>`;
+  }).join('');
+  container.innerHTML = `
+    <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="single book curve">
+      ${refs}
+      <polyline fill="none" stroke="#2563eb" stroke-width="2" points="${poly}"></polyline>
+      <text x="${pad.l}" y="14" fill="#1f2937" font-size="12">final_single_book_wdl_index</text>
+    </svg>
+  `;
+  summary.textContent = `book=${curve.book || ''} / point_count=${curve.point_count ?? points.length} / start=${fmt(curve.start_value)} / end=${fmt(curve.end_value)} / net_move=${fmt(curve.net_move)} / direction=${curve.direction || ''}`;
+}
+
+function isPlainObject(v) {
+  return v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function renderOpsStatus(detail) {
+  const root = document.getElementById('opsStatusRoot');
+  const blocks = [];
+  const multi = detail.multi_book_index || {};
+  const flags = detail.review_flags || {};
+
+  blocks.push(`<div class="ops-item"><div class="k">stale_risk_bucket</div><div class="v">${escapeHtml(multi.stale_risk_bucket || '—')}</div></div>`);
+  blocks.push(`<div class="ops-item"><div class="k">fresh_acceptable_ratio</div><div class="v">${escapeHtml(fmt(multi.fresh_acceptable_ratio)) || '—'}</div></div>`);
+  blocks.push(`<div class="ops-item"><div class="k">effective_book_count</div><div class="v">${escapeHtml(fmt(multi.effective_book_count)) || '—'}</div></div>`);
+  blocks.push(`<div class="ops-item"><div class="k">review.priority</div><div class="v">${escapeHtml(flags.priority || '—')}</div></div>`);
+
+  const reasons = flags.reasons || [];
+  const warnings = flags.warnings || [];
+  blocks.push(`<div class="ops-item" style="grid-column:1/-1;"><div class="k">review.reasons</div><div class="v">` +
+    (reasons.length ? `<ul class="ops-list">${reasons.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : '—') +
+    `</div></div>`);
+  blocks.push(`<div class="ops-item" style="grid-column:1/-1;"><div class="k">review.warnings</div><div class="v">` +
+    (warnings.length ? `<ul class="ops-list">${warnings.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : '—') +
+    `</div></div>`);
+
+  const extraKeys = ['async_state', 'async', 'freshness', 'data_freshness', 'ingest_async', 'pipeline_async'];
+  extraKeys.forEach((k) => {
+    if (detail[k] !== undefined && detail[k] !== null) {
+      const val = detail[k];
+      blocks.push(`<div class="ops-item"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(isPlainObject(val) ? JSON.stringify(val) : String(val))}</div></div>`);
+    }
+  });
+
+  Object.keys(detail).forEach((k) => {
+    if (/^(async_|freshness_|stale_|review_)/.test(k) && !extraKeys.includes(k)) {
+      const val = detail[k];
+      if (isPlainObject(val) || Array.isArray(val)) {
+        blocks.push(`<div class="ops-item" style="grid-column:1/-1;"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(JSON.stringify(val))}</div></div>`);
+      }
+    }
+  });
+
+  root.innerHTML = blocks.join('');
+}
+
+function renderDetail(detail) {
+  state.currentDetail = detail;
+  const match = detail.match || {};
+  const finalIndex = detail.final_index || {};
+  const trendIndex = detail.trend_index || {};
+  const multi = detail.multi_book_index || {};
+  const flags = detail.review_flags || {};
+
+  document.getElementById('matchIdCell').textContent = match.match_id || '';
+  document.getElementById('homeTeamCell').textContent = match.home_team || '';
+  document.getElementById('awayTeamCell').textContent = match.away_team || '';
+  document.getElementById('kickoffCell').textContent = match.kickoff_time || '';
+
+  document.getElementById('finalValue').textContent = fmt(finalIndex.value);
+  document.getElementById('finalMeta').textContent = `${finalIndex.strength_bucket || ''} · axis ${fmt(finalIndex.axis)}`;
+  document.getElementById('finalDirTag').textContent = finalIndex.side || finalIndex.human_label || '方向: —';
+  setReviewTag(document.getElementById('finalReviewTag'), flags);
+
+  document.getElementById('trendValue').textContent = fmt(trendIndex.value);
+  document.getElementById('trendMeta').textContent = `${trendIndex.trend_state || ''}`;
+  document.getElementById('trendDirTag').textContent = trendIndex.trend_side || '趋势侧: —';
+  setReviewTag(document.getElementById('trendReviewTag'), flags);
+
+  document.getElementById('multiValue').textContent = fmt(multi.value);
+  document.getElementById('multiMeta').textContent = `books ${fmt(multi.effective_book_count)} · stale ${multi.stale_risk_bucket || '—'}`;
+  document.getElementById('multiDirTag').textContent =
+    (multi.direction || multi.consensus_side || multi.side || '多机构侧: —');
+  setReviewTag(document.getElementById('multiReviewTag'), flags);
+
+  document.getElementById('axisCell').textContent = fmt(finalIndex.axis);
+  document.getElementById('sideCell').textContent = finalIndex.side || '';
+  document.getElementById('strengthCell').textContent = finalIndex.strength_bucket || '';
+  document.getElementById('humanLabelCell').textContent = finalIndex.human_label || '';
+  document.getElementById('trendStateCell').textContent = trendIndex.trend_state || '';
+  document.getElementById('trendSideCell').textContent = trendIndex.trend_side || '';
+  document.getElementById('effectiveBookCell').textContent = fmt(multi.effective_book_count);
+  document.getElementById('freshRatioCell').textContent = fmt(multi.fresh_acceptable_ratio);
+  document.getElementById('staleRiskCell').textContent = multi.stale_risk_bucket || '';
+
+  document.getElementById('priorityCell').textContent = flags.priority || '';
+  document.getElementById('reasonsCell').innerHTML = (flags.reasons || []).map((x) => `<div>${escapeHtml(x)}</div>`).join('') || '';
+  document.getElementById('warningsCell').innerHTML = (flags.warnings || []).map((x) => `<div>${escapeHtml(x)}</div>`).join('') || '';
+
+  renderOpsStatus(detail);
+  renderBooks(detail);
+  renderCurve(detail);
+  renderMultiCurve(detail);
+}
+
+async function loadMatchDetail(matchId) {
+  try {
+    setError('');
+    state.currentMatchId = String(matchId);
+    renderMatchSelect();
+    renderApiStatusChips();
+    const detail = await fetchJson(`/api/index-view/matches/${encodeURIComponent(matchId)}`);
+    recomputeBannedFieldPaths();
+    renderDetail(detail);
+  } catch (error) {
+    setError(String(error));
+  }
+}
+
+async function loadAll() {
+  try {
+    setError('');
+    state.apiBase = document.getElementById('apiBaseInput').value.trim() || API_BASE_DEFAULT;
+    document.getElementById('apiBaseInput').value = state.apiBase;
+    state.health = await fetchJson('/api/index-view/health');
+    state.matches = await fetchJson('/api/index-view/matches');
+    state.currentDetail = null;
+    renderMatchSelect();
+    recomputeBannedFieldPaths();
+    renderApiStatusChips();
+    if (state.matches.length > 0) {
+      const first = String(state.matches[0].match_id);
+      document.getElementById('matchSelect').value = first;
+      await loadMatchDetail(first);
+    } else {
+      state.currentMatchId = '';
+      state.currentDetail = null;
+      renderApiStatusChips();
+      document.getElementById('bookSelect').innerHTML = '';
+      document.getElementById('curvePlaceholder').innerHTML = '<div class="curve-hint">无比赛数据</div>';
+      document.getElementById('multiCurvePlaceholder').innerHTML =
+        '<div class="api-placeholder">等待后续 API 字段<small>当前无比赛可选。</small></div>';
+      document.getElementById('multiCurveCaption').textContent = '';
+      document.getElementById('opsStatusRoot').innerHTML = '<div class="ops-item"><div class="k">提示</div><div class="v">无比赛列表</div></div>';
+      ['matchIdCell','homeTeamCell','awayTeamCell','kickoffCell','finalValue','trendValue','multiValue','finalMeta','trendMeta','multiMeta','axisCell','sideCell','strengthCell','humanLabelCell','trendStateCell','trendSideCell','effectiveBookCell','freshRatioCell','staleRiskCell','priorityCell','reasonsCell','warningsCell','curveSummary'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '';
+      });
+      document.getElementById('finalDirTag').textContent = '';
+      document.getElementById('trendDirTag').textContent = '';
+      document.getElementById('multiDirTag').textContent = '';
+      setReviewTag(document.getElementById('finalReviewTag'), {});
+      setReviewTag(document.getElementById('trendReviewTag'), {});
+      setReviewTag(document.getElementById('multiReviewTag'), {});
+      recomputeBannedFieldPaths();
+    }
+  } catch (error) {
+    setError(String(error));
+    renderApiStatusChips();
+  }
+}
+
+document.getElementById('reloadBtn').addEventListener('click', loadAll);
+document.getElementById('matchSelect').addEventListener('change', (e) => {
+  loadMatchDetail(e.target.value);
+});
+document.getElementById('bookSelect').addEventListener('change', () => {
+  if (state.currentDetail) renderCurve(state.currentDetail);
+});
+window.addEventListener('load', loadAll);
+</script>
+</body>
+</html>
